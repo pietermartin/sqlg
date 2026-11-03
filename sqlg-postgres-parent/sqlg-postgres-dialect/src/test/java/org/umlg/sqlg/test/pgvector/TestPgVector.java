@@ -1,5 +1,7 @@
 package org.umlg.sqlg.test.pgvector;
 
+import com.pgvector.PGhalfvec;
+import com.pgvector.PGsparsevec;
 import com.pgvector.PGvector;
 import org.apache.tinkerpop.gremlin.structure.T;
 import org.apache.tinkerpop.gremlin.structure.Vertex;
@@ -17,6 +19,34 @@ import java.util.List;
 public class TestPgVector extends BaseTest {
 
     private final static Logger LOGGER = LoggerFactory.getLogger(TestPgVector.class);
+
+    @Test
+    public void testPgVectorTypesSetToNull() {
+        this.sqlgGraph.getTopology().getPublicSchema()
+                .ensureVertexLabelExist("PGVector", new HashMap<>() {{
+                    put("vector", PropertyDefinition.of(PropertyType.pgvector(3)));
+                    put("halfvec", PropertyDefinition.of(PropertyType.pghalfvec(3)));
+                    put("sparsevec", PropertyDefinition.of(PropertyType.pgsparcvec(3)));
+                }});
+        this.sqlgGraph.tx().commit();
+        Vertex updated = this.sqlgGraph.addVertex(T.label, "PGVector",
+                "vector", new PGvector(new float[]{1, 2, 3}),
+                "halfvec", new PGhalfvec(new float[]{1, 2, 3}),
+                "sparsevec", new PGsparsevec(new float[]{1, 2, 3}));
+        this.sqlgGraph.tx().commit();
+        updated.property("vector", null);
+        updated.property("halfvec", null);
+        updated.property("sparsevec", null);
+        Vertex inserted = this.sqlgGraph.addVertex(T.label, "PGVector", "vector", null, "halfvec", null, "sparsevec", null);
+        this.sqlgGraph.tx().commit();
+        for (Vertex vertex : List.of(updated, inserted)) {
+            Vertex v = this.sqlgGraph.traversal().V(vertex.id()).next();
+            for (String key : List.of("vector", "halfvec", "sparsevec")) {
+                Assert.assertTrue(key, v.property(key).isPresent());
+                Assert.assertNull(key, v.property(key).value());
+            }
+        }
+    }
 
     @Test
     public void testPgVector() {

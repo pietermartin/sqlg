@@ -293,6 +293,8 @@ public class H2Dialect extends BaseSqlDialect {
             case DOUBLE_ORDINAL -> new int[]{Types.DOUBLE};
             case BIG_DECIMAL_ORDINAL -> new int[]{Types.DOUBLE};
             case STRING_ORDINAL -> new int[]{Types.CLOB};
+            case VARCHAR_ORDINAL -> new int[]{Types.VARCHAR};
+            case UUID_ORDINAL -> new int[]{Types.OTHER};
             case LOCALDATETIME_ORDINAL -> new int[]{Types.TIMESTAMP};
             case LOCALDATE_ORDINAL -> new int[]{Types.DATE};
             case LOCALTIME_ORDINAL -> new int[]{Types.TIME};

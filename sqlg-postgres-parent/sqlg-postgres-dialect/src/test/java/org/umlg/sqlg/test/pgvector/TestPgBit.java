@@ -15,6 +15,25 @@ import java.util.List;
 public class TestPgBit extends BaseTest {
 
     @Test
+    public void testPgBitSetToNull() {
+        this.sqlgGraph.getTopology().getPublicSchema()
+                .ensureVertexLabelExist("PGVector", new HashMap<>() {{
+                    put("embedding", PropertyDefinition.of(PropertyType.pgbit(3)));
+                }});
+        this.sqlgGraph.tx().commit();
+        Vertex updated = this.sqlgGraph.addVertex(T.label, "PGVector", "embedding", new PGbit(new boolean[]{true, false, true}));
+        this.sqlgGraph.tx().commit();
+        updated.property("embedding", null);
+        Vertex inserted = this.sqlgGraph.addVertex(T.label, "PGVector", "embedding", null);
+        this.sqlgGraph.tx().commit();
+        for (Vertex vertex : List.of(updated, inserted)) {
+            Vertex v = this.sqlgGraph.traversal().V(vertex.id()).next();
+            Assert.assertTrue(v.property("embedding").isPresent());
+            Assert.assertNull(v.property("embedding").value());
+        }
+    }
+
+    @Test
     public void testPgVector() {
         this.sqlgGraph.getTopology().getPublicSchema()
                 .ensureVertexLabelExist("PGVector", new HashMap<>() {{

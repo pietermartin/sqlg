@@ -6,6 +6,7 @@ import net.postgis.jdbc.geometry.Point;
 import net.postgis.jdbc.geometry.Polygon;
 import org.apache.tinkerpop.gremlin.structure.T;
 import org.apache.tinkerpop.gremlin.structure.Vertex;
+import org.apache.tinkerpop.gremlin.structure.VertexProperty;
 import org.junit.Assert;
 import org.junit.Test;
 import org.umlg.sqlg.gis.GeographyPoint;
@@ -39,6 +40,60 @@ public class TestGis extends BaseTest {
         johannesburg.property("point", johannesburgPoint);
         this.sqlgGraph.tx().commit();
         Assert.assertEquals(johannesburgPoint, this.sqlgGraph.traversal().V(johannesburg.id()).next().value("point"));
+    }
+
+    @Test
+    public void testPointSetToNull() {
+        Point johannesburgPoint = new Point(26.2044, 28.0456);
+        Vertex johannesburg = this.sqlgGraph.addVertex(T.label, "Gis", "point", johannesburgPoint);
+        this.sqlgGraph.tx().commit();
+        johannesburg.property("point", null);
+        this.sqlgGraph.tx().commit();
+        VertexProperty<Point> point = this.sqlgGraph.traversal().V(johannesburg.id()).next().property("point");
+        Assert.assertTrue(point.isPresent());
+        Assert.assertNull(point.value());
+    }
+
+    @Test
+    public void testAddVertexWithNullPoint() {
+        Point johannesburgPoint = new Point(26.2044, 28.0456);
+        this.sqlgGraph.addVertex(T.label, "Gis", "point", johannesburgPoint);
+        this.sqlgGraph.tx().commit();
+        Vertex nowhere = this.sqlgGraph.addVertex(T.label, "Gis", "point", null);
+        this.sqlgGraph.tx().commit();
+        VertexProperty<Point> point = this.sqlgGraph.traversal().V(nowhere.id()).next().property("point");
+        Assert.assertTrue(point.isPresent());
+        Assert.assertNull(point.value());
+    }
+
+    @Test
+    public void testPostGisTypesSetToNull() throws SQLException {
+        Vertex gis = this.sqlgGraph.addVertex(T.label, "Gis",
+                "lineString", new LineString(new Point[]{new Point(26.2044, 28.0456), new Point(25.7461, 28.1881)}),
+                "polygon", new Polygon(new LinearRing[]{new LinearRing("0 0, 1 1, 1 2, 1 1, 0 0")}),
+                "geographyPoint", new GeographyPoint(26.2044, 28.0456),
+                "geographyPolygon", new GeographyPolygon(new LinearRing[]{new LinearRing("0 0, 1 1, 1 2, 1 1, 0 0")})
+        );
+        this.sqlgGraph.tx().commit();
+        gis.property("lineString", null);
+        gis.property("polygon", null);
+        gis.property("geographyPoint", null);
+        gis.property("geographyPolygon", null);
+        this.sqlgGraph.tx().commit();
+        Vertex gisAgain = this.sqlgGraph.traversal().V(gis.id()).next();
+        for (String key : List.of("lineString", "polygon", "geographyPoint", "geographyPolygon")) {
+            Assert.assertTrue(key, gisAgain.property(key).isPresent());
+            Assert.assertNull(key, gisAgain.property(key).value());
+        }
+
+        Vertex nowhere = this.sqlgGraph.addVertex(T.label, "Gis",
+                "lineString", null, "polygon", null, "geographyPoint", null, "geographyPolygon", null);
+        this.sqlgGraph.tx().commit();
+        Vertex nowhereAgain = this.sqlgGraph.traversal().V(nowhere.id()).next();
+        for (String key : List.of("lineString", "polygon", "geographyPoint", "geographyPolygon")) {
+            Assert.assertTrue(key, nowhereAgain.property(key).isPresent());
+            Assert.assertNull(key, nowhereAgain.property(key).value());
+        }
     }
 
     @Test

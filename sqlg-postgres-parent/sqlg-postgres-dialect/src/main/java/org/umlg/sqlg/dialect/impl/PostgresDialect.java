@@ -1892,6 +1892,8 @@ public class PostgresDialect extends BaseSqlDialect implements SqlBulkDialect {
             case FLOAT_ORDINAL -> new int[]{Types.REAL};
             case DOUBLE_ORDINAL, BIG_DECIMAL_ORDINAL -> new int[]{Types.DOUBLE};
             case STRING_ORDINAL -> new int[]{Types.CLOB};
+            case VARCHAR_ORDINAL -> new int[]{Types.VARCHAR};
+            case UUID_ORDINAL -> new int[]{Types.OTHER};
             case LOCALDATETIME_ORDINAL -> new int[]{Types.TIMESTAMP};
             case LOCALDATE_ORDINAL -> new int[]{Types.DATE};
             case LOCALTIME_ORDINAL -> new int[]{Types.TIME};
@@ -1902,7 +1904,13 @@ public class PostgresDialect extends BaseSqlDialect implements SqlBulkDialect {
                 //TODO support other others like Geometry...
                     new int[]{Types.OTHER};
             case LTREE_ORDINAL -> new int[]{Types.OTHER};
+            case POINT_ORDINAL, LINESTRING_ORDINAL, POLYGON_ORDINAL, GEOGRAPHY_POINT_ORDINAL, GEOGRAPHY_POLYGON_ORDINAL ->
+                    new int[]{Types.OTHER};
+            case PGVECTOR_ORDINAL, PGSPARSEVEC_ORDINAL, PGHALFVEC_ORDINAL, PGBIT_ORDINAL, PGINET_ORDINAL, PGCIDR_ORDINAL ->
+                    new int[]{Types.OTHER};
+            case PGINET_ARRAY_ORDINAL, PGCIDR_ARRAY_ORDINAL -> new int[]{Types.ARRAY};
             case byte_ARRAY_ORDINAL -> new int[]{Types.ARRAY};
+            case BYTE_ARRAY_ORDINAL -> new int[]{Types.ARRAY};
             case boolean_ARRAY_ORDINAL -> new int[]{Types.ARRAY};
             case BOOLEAN_ARRAY_ORDINAL -> new int[]{Types.ARRAY};
             case short_ARRAY_ORDINAL -> new int[]{Types.ARRAY};

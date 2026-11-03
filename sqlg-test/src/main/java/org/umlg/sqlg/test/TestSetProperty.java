@@ -4,6 +4,7 @@ import org.apache.tinkerpop.gremlin.structure.Direction;
 import org.apache.tinkerpop.gremlin.structure.Edge;
 import org.apache.tinkerpop.gremlin.structure.T;
 import org.apache.tinkerpop.gremlin.structure.Vertex;
+import org.apache.tinkerpop.gremlin.structure.VertexProperty;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Test;
@@ -18,6 +19,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * Date: 2014/07/13
@@ -52,6 +55,39 @@ public class TestSetProperty extends BaseTest {
         Vertex a = this.sqlgGraph.addVertex(T.label, "A");
         Vertex b = this.sqlgGraph.addVertex(T.label, "A");
         a.addEdge("ab", b, "name", "asd");
+    }
+
+    @Test
+    public void testSetVarcharToNull() {
+        assertSetToNull(PropertyType.varChar(10), "John");
+    }
+
+    @Test
+    public void testSetUUIDToNull() {
+        Assume.assumeTrue(this.sqlgGraph.getSqlDialect().supportsUUID());
+        assertSetToNull(PropertyType.UUID, UUID.randomUUID());
+    }
+
+    @Test
+    public void testSetByteArrayToNull() {
+        Assume.assumeTrue(this.sqlgGraph.getSqlDialect().supportsByteArrayValues());
+        assertSetToNull(PropertyType.BYTE_ARRAY, new Byte[]{(byte) 1, (byte) 2});
+    }
+
+    private void assertSetToNull(PropertyType propertyType, Object value) {
+        this.sqlgGraph.getTopology().getPublicSchema().ensureVertexLabelExist("Person", new LinkedHashMap<>() {{
+            put("prop", PropertyDefinition.of(propertyType));
+        }});
+        Vertex updated = this.sqlgGraph.addVertex(T.label, "Person", "prop", value);
+        this.sqlgGraph.tx().commit();
+        updated.property("prop", null);
+        Vertex inserted = this.sqlgGraph.addVertex(T.label, "Person", "prop", null);
+        this.sqlgGraph.tx().commit();
+        for (Vertex vertex : List.of(updated, inserted)) {
+            VertexProperty<Object> prop = this.sqlgGraph.traversal().V(vertex.id()).next().property("prop");
+            Assert.assertTrue(prop.isPresent());
+            Assert.assertNull(prop.value());
+        }
     }
 
     @Test(expected = SqlgExceptions.InvalidPropertyTypeException.class)

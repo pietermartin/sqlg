@@ -50,6 +50,31 @@ public class TestCidr extends BaseTest {
     }
 
     @Test
+    public void testCidrSetToNull() {
+        Schema publicSchema = this.sqlgGraph.getTopology().getPublicSchema();
+        publicSchema.ensureVertexLabelExist("CidrTest", new HashMap<>() {{
+            put("ip", PropertyDefinition.of(PropertyType.PGCIDR));
+            put("ips", PropertyDefinition.of(PropertyType.PGCIDR_ARRAY));
+        }});
+        this.sqlgGraph.tx().commit();
+        Vertex updated = this.sqlgGraph.addVertex(T.label, "CidrTest",
+                "ip", new PGcidr("23.239.26.0/24"),
+                "ips", new PGcidr[]{new PGcidr("23.239.26.161/32"), new PGcidr("23.239.26.162/32")});
+        this.sqlgGraph.tx().commit();
+        updated.property("ip", null);
+        updated.property("ips", null);
+        Vertex inserted = this.sqlgGraph.addVertex(T.label, "CidrTest", "ip", null, "ips", null);
+        this.sqlgGraph.tx().commit();
+        for (Vertex vertex : List.of(updated, inserted)) {
+            Vertex v = this.sqlgGraph.traversal().V(vertex.id()).next();
+            for (String key : List.of("ip", "ips")) {
+                Assert.assertTrue(key, v.property(key).isPresent());
+                Assert.assertNull(key, v.property(key).value());
+            }
+        }
+    }
+
+    @Test
     public void testCidrArray() {
         Schema publicSchema = this.sqlgGraph.getTopology().getPublicSchema();
         publicSchema.ensureVertexLabelExist("CidrTest", new HashMap<>() {{

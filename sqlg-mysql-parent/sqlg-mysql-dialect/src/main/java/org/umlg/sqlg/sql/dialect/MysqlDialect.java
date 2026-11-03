@@ -388,6 +388,8 @@ public class MysqlDialect extends BaseSqlDialect {
                 return new int[]{Types.DOUBLE};
             case STRING_ORDINAL:
                 return new int[]{Types.CLOB};
+            case VARCHAR_ORDINAL:
+                return new int[]{Types.VARCHAR};
             case LOCALDATETIME_ORDINAL:
                 return new int[]{Types.TIMESTAMP};
             case LOCALDATE_ORDINAL:

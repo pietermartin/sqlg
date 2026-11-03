@@ -18,6 +18,31 @@ import java.util.List;
 public class TestInet extends BaseTest {
 
     @Test
+    public void testInetSetToNull() {
+        Schema publicSchema = this.sqlgGraph.getTopology().getPublicSchema();
+        publicSchema.ensureVertexLabelExist("InetTest", new HashMap<>() {{
+            put("ip", PropertyDefinition.of(PropertyType.PGINET));
+            put("ips", PropertyDefinition.of(PropertyType.PGINET_ARRAY));
+        }});
+        this.sqlgGraph.tx().commit();
+        Vertex updated = this.sqlgGraph.addVertex(T.label, "InetTest",
+                "ip", new PGinet("23.239.26.161/24"),
+                "ips", new PGinet[]{new PGinet("23.239.26.161/32"), new PGinet("23.239.26.162/32")});
+        this.sqlgGraph.tx().commit();
+        updated.property("ip", null);
+        updated.property("ips", null);
+        Vertex inserted = this.sqlgGraph.addVertex(T.label, "InetTest", "ip", null, "ips", null);
+        this.sqlgGraph.tx().commit();
+        for (Vertex vertex : List.of(updated, inserted)) {
+            Vertex v = this.sqlgGraph.traversal().V(vertex.id()).next();
+            for (String key : List.of("ip", "ips")) {
+                Assert.assertTrue(key, v.property(key).isPresent());
+                Assert.assertNull(key, v.property(key).value());
+            }
+        }
+    }
+
+    @Test
     public void testPostgresqlDropsForwardSlash32() {
         Schema publicSchema = this.sqlgGraph.getTopology().getPublicSchema();
         publicSchema.ensureVertexLabelExist("InetTest", new HashMap<>() {{
